@@ -31,6 +31,18 @@ LD_LIBRARY_PATH=mpack/libs/x86_64-linux-gnu odin test tests/
 
 Bindings are generated using [odin-c-bindgen](https://github.com/karl-zylinski/odin-c-bindgen) from `mpack_src/` and `bindgen.sjson`.
 
+To generate them yourself:
+- Have odin, zig, just installed
+- Have clang headers
+
+Then:
+```bash
+just generate
+```
+
+This will build the dynamic libraries for all targets.
+Then generate the bindings.
+
 ## License
 
 MIT — see `LICENSE` and upstream [MPack](https://github.com/ludocode/mpack) license terms.
