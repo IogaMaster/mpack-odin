@@ -1,0 +1,7 @@
+[submodule "mpack"]
+	path = mpack_src
+	url = https://github.com/ludocode/mpack
+	branch = develop
+[submodule "odin-c-bindgen"]
+	path = odin-c-bindgen
+	url = https://github.com/iogamaster/odin-c-bindgen
