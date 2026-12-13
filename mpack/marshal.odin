@@ -69,7 +69,7 @@ get_cached_struct :: proc(id: typeid) -> Cached_Struct {
 			if required {
 				has_req = true
 			}
-			_, is_enum := f_base.variant.(runtime.Type_Info_Enum)
+			_, is_enum := f_base.variant.(^runtime.Type_Info_Enum)
 			enum_str = is_enum && strings.contains(opts, "string")
 		}
 
@@ -148,7 +148,7 @@ marshal :: proc(
 	base_type := runtime.type_info_base(type_info_of(v.id))
 
 	switch info in base_type.variant {
-	case runtime.Type_Info_Integer:
+	case ^runtime.Type_Info_Integer:
 		if info.signed {
 			switch base_type.size {
 			case 1:
@@ -177,7 +177,7 @@ marshal :: proc(
 			}
 		}
 
-	case runtime.Type_Info_Float:
+	case ^runtime.Type_Info_Float:
 		switch base_type.size {
 		case 2:
 			write(w, f32((^f16)(v.data)^))
@@ -189,7 +189,7 @@ marshal :: proc(
 			return nil, .error_unsupported
 		}
 
-	case runtime.Type_Info_Boolean:
+	case ^runtime.Type_Info_Boolean:
 		switch base_type.size {
 		case 1:
 			write(w, (^bool)(v.data)^)
@@ -203,14 +203,14 @@ marshal :: proc(
 			return nil, .error_unsupported
 		}
 
-	case runtime.Type_Info_String:
+	case ^runtime.Type_Info_String:
 		if info.is_cstring {
 			write(w, (^cstring)(v.data)^)
 		} else {
 			write(w, (^string)(v.data)^)
 		}
 
-	case runtime.Type_Info_Enum:
+	case ^runtime.Type_Info_Enum:
 		val, ok := reflect.as_int(any{v.data, info.base.id})
 		if !ok {
 			fmt.eprintfln("unsupported enum: %v", v.id)
@@ -218,9 +218,9 @@ marshal :: proc(
 		}
 		write(w, val)
 
-	case runtime.Type_Info_Bit_Set:
+	case ^runtime.Type_Info_Bit_Set:
 		if info.underlying != nil {
-			if _, is_int := runtime.type_info_base(info.underlying).variant.(runtime.Type_Info_Integer);
+			if _, is_int := runtime.type_info_base(info.underlying).variant.(^runtime.Type_Info_Integer);
 			   is_int {
 				val, ok := reflect.as_uint(any{v.data, info.underlying.id})
 				if !ok {
@@ -233,7 +233,7 @@ marshal :: proc(
 		}
 		write(w, ([^]u8)(v.data)[:base_type.size])
 
-	case runtime.Type_Info_Array:
+	case ^runtime.Type_Info_Array:
 		build_array(w)
 		for i in 0 ..< info.count {
 			elem_ptr := rawptr(uintptr(v.data) + uintptr(i * info.elem_size))
@@ -247,7 +247,7 @@ marshal :: proc(
 			) or_return
 		}
 		complete_array(w)
-	case runtime.Type_Info_Enumerated_Array:
+	case ^runtime.Type_Info_Enumerated_Array:
 		build_array(w)
 		for i in 0 ..< info.count {
 			elem_ptr := rawptr(uintptr(v.data) + uintptr(i * info.elem_size))
@@ -262,7 +262,7 @@ marshal :: proc(
 		}
 		complete_array(w)
 
-	case runtime.Type_Info_Slice:
+	case ^runtime.Type_Info_Slice:
 		raw := (^runtime.Raw_Slice)(v.data)^
 		if info.elem.id == u8 {
 			if raw.len == 0 || raw.data == nil {
@@ -286,7 +286,7 @@ marshal :: proc(
 			complete_array(w)
 		}
 
-	case runtime.Type_Info_Dynamic_Array:
+	case ^runtime.Type_Info_Dynamic_Array:
 		raw := (^runtime.Raw_Dynamic_Array)(v.data)^
 		if info.elem.id == u8 {
 			if raw.len == 0 || raw.data == nil {
@@ -310,7 +310,7 @@ marshal :: proc(
 			complete_array(w)
 		}
 
-	case runtime.Type_Info_Fixed_Capacity_Dynamic_Array:
+	case ^runtime.Type_Info_Fixed_Capacity_Dynamic_Array:
 		count := (^int)(uintptr(v.data) + info.len_offset)^
 		if info.elem.id == u8 {
 			if count == 0 {
@@ -334,7 +334,7 @@ marshal :: proc(
 			complete_array(w)
 		}
 
-	case runtime.Type_Info_Map:
+	case ^runtime.Type_Info_Map:
 		raw := (^runtime.Raw_Map)(v.data)^
 		mi := info.map_info
 
@@ -366,7 +366,7 @@ marshal :: proc(
 		}
 		complete_map(w)
 
-	case runtime.Type_Info_Struct:
+	case ^runtime.Type_Info_Struct:
 		cached := get_cached_struct(v.id)
 		if as_array {
 			build_array(w)
@@ -408,7 +408,7 @@ marshal :: proc(
 			complete_map(w)
 		}
 
-	case runtime.Type_Info_Union:
+	case ^runtime.Type_Info_Union:
 		active := reflect.get_union_variant(v)
 		if active.id == nil || active.data == nil {
 			write_nil(w)
@@ -416,7 +416,7 @@ marshal :: proc(
 			marshal(active, as_array, allocator, temp_allocator, loc, w) or_return
 		}
 
-	case runtime.Type_Info_Pointer:
+	case ^runtime.Type_Info_Pointer:
 		ptr := (^rawptr)(v.data)^
 		if ptr == nil || info.elem == nil {
 			write_nil(w)
@@ -424,7 +424,7 @@ marshal :: proc(
 			marshal(any{ptr, info.elem.id}, as_array, allocator, temp_allocator, loc, w) or_return
 		}
 
-	case runtime.Type_Info_Multi_Pointer:
+	case ^runtime.Type_Info_Multi_Pointer:
 		ptr := (^rawptr)(v.data)^
 		if ptr == nil || info.elem == nil {
 			write_nil(w)
@@ -432,10 +432,10 @@ marshal :: proc(
 			marshal(any{ptr, info.elem.id}, as_array, allocator, temp_allocator, loc, w) or_return
 		}
 
-	case runtime.Type_Info_Rune:
+	case ^runtime.Type_Info_Rune:
 		write(w, i32((^rune)(v.data)^))
 
-	case runtime.Type_Info_Complex:
+	case ^runtime.Type_Info_Complex:
 		elem_size := base_type.size / 2
 		elem_id := typeid_of(f32) if elem_size == 4 else typeid_of(f64)
 		build_array(w)
@@ -445,7 +445,7 @@ marshal :: proc(
 		}
 		complete_array(w)
 
-	case runtime.Type_Info_Quaternion:
+	case ^runtime.Type_Info_Quaternion:
 		elem_size := base_type.size / 4
 		elem_id := typeid_of(f32) if elem_size == 4 else typeid_of(f64)
 		build_array(w)
@@ -455,7 +455,7 @@ marshal :: proc(
 		}
 		complete_array(w)
 
-	case runtime.Type_Info_Matrix:
+	case ^runtime.Type_Info_Matrix:
 		build_array(w)
 		for col in 0 ..< info.column_count {
 			for row in 0 ..< info.row_count {
@@ -473,7 +473,7 @@ marshal :: proc(
 		}
 		complete_array(w)
 
-	case runtime.Type_Info_Simd_Vector:
+	case ^runtime.Type_Info_Simd_Vector:
 		build_array(w)
 		for i in 0 ..< info.count {
 			elem_ptr := rawptr(uintptr(v.data) + uintptr(i * info.elem_size))
@@ -488,7 +488,7 @@ marshal :: proc(
 		}
 		complete_array(w)
 
-	case runtime.Type_Info_Any:
+	case ^runtime.Type_Info_Any:
 		inner := (^any)(v.data)^
 		if inner.id == nil || inner.data == nil {
 			write_nil(w)
@@ -496,7 +496,7 @@ marshal :: proc(
 			marshal(inner, as_array, allocator, temp_allocator, loc, w) or_return
 		}
 
-	case runtime.Type_Info_Bit_Field:
+	case ^runtime.Type_Info_Bit_Field:
 		marshal(
 			any{v.data, info.backing_type.id},
 			as_array,
@@ -506,7 +506,7 @@ marshal :: proc(
 			w,
 		) or_return
 
-	case runtime.Type_Info_Type_Id:
+	case ^runtime.Type_Info_Type_Id:
 		id := (^typeid)(v.data)^
 		if id == nil {
 			write_nil(w)
@@ -514,10 +514,10 @@ marshal :: proc(
 			write(w, fmt.tprint(id))
 		}
 
-	case runtime.Type_Info_Named,
-	     runtime.Type_Info_Procedure,
-	     runtime.Type_Info_Parameters,
-	     runtime.Type_Info_Soa_Pointer:
+	case ^runtime.Type_Info_Named,
+	     ^runtime.Type_Info_Procedure,
+	     ^runtime.Type_Info_Parameters,
+	     ^runtime.Type_Info_Soa_Pointer:
 		fmt.eprintfln("unsupported variant: %v (%v)", v.id, base_type.variant)
 		return nil, .error_unsupported
 	}

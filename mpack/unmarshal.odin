@@ -35,8 +35,9 @@ unmarshal :: proc(
 	target := v
 	if _reader == nil {
 		if target.data == nil || target.id == nil do return .error_invalid
-		ptr_info, is_ptr := runtime.type_info_base(type_info_of(target.id)).variant.(runtime.Type_Info_Pointer)
-		if !is_ptr || ptr_info.elem == nil do return .error_invalid
+		ptr_info :=
+			runtime.type_info_base(type_info_of(target.id)).variant.(^runtime.Type_Info_Pointer) or_else nil
+		if ptr_info == nil || ptr_info.elem == nil do return .error_invalid
 		ptr := (^rawptr)(target.data)^
 		if ptr == nil do return .error_invalid
 		target = any{ptr, ptr_info.elem.id}
@@ -45,7 +46,7 @@ unmarshal :: proc(
 	base_type := runtime.type_info_base(type_info_of(target.id))
 
 	switch info in base_type.variant {
-	case runtime.Type_Info_Integer:
+	case ^runtime.Type_Info_Integer:
 		if info.signed {
 			val := expect_i64(r)
 			if r.error != .ok do return r.error
@@ -78,7 +79,7 @@ unmarshal :: proc(
 			}
 		}
 
-	case runtime.Type_Info_Float:
+	case ^runtime.Type_Info_Float:
 		switch base_type.size {
 		case 2:
 			val := expect_float(r)
@@ -96,7 +97,7 @@ unmarshal :: proc(
 			return .error_unsupported
 		}
 
-	case runtime.Type_Info_Boolean:
+	case ^runtime.Type_Info_Boolean:
 		val := expect_bool(r)
 		if r.error != .ok do return r.error
 		switch base_type.size {
@@ -112,7 +113,7 @@ unmarshal :: proc(
 			return .error_unsupported
 		}
 
-	case runtime.Type_Info_String:
+	case ^runtime.Type_Info_String:
 		if info.is_cstring {
 			if peek_tag(r).type == .nil {
 				expect_nil(r)
@@ -143,7 +144,7 @@ unmarshal :: proc(
 			}
 		}
 
-	case runtime.Type_Info_Enum:
+	case ^runtime.Type_Info_Enum:
 		if peek_tag(r).type == .str {
 			slen := expect_str(r)
 			if r.error != .ok do return r.error
@@ -188,9 +189,9 @@ unmarshal :: proc(
 			) or_return
 		}
 
-	case runtime.Type_Info_Bit_Set:
+	case ^runtime.Type_Info_Bit_Set:
 		if info.underlying != nil {
-			if _, is_int := runtime.type_info_base(info.underlying).variant.(runtime.Type_Info_Integer);
+			if _, is_int := runtime.type_info_base(info.underlying).variant.(^runtime.Type_Info_Integer);
 			   is_int {
 				unmarshal(
 					nil,
@@ -212,7 +213,7 @@ unmarshal :: proc(
 			if r.error != .ok do return r.error
 		}
 
-	case runtime.Type_Info_Array:
+	case ^runtime.Type_Info_Array:
 		alen := expect_array(r)
 		if r.error != .ok do return r.error
 		if int(alen) != info.count do return .error_type
@@ -229,7 +230,7 @@ unmarshal :: proc(
 			) or_return
 		}
 
-	case runtime.Type_Info_Enumerated_Array:
+	case ^runtime.Type_Info_Enumerated_Array:
 		alen := expect_array(r)
 		if r.error != .ok do return r.error
 		if int(alen) != info.count do return .error_type
@@ -246,7 +247,7 @@ unmarshal :: proc(
 			) or_return
 		}
 
-	case runtime.Type_Info_Slice:
+	case ^runtime.Type_Info_Slice:
 		if info.elem.id == u8 {
 			blen := expect_bin(r)
 			if r.error != .ok do return r.error
@@ -290,7 +291,7 @@ unmarshal :: proc(
 			}
 		}
 
-	case runtime.Type_Info_Dynamic_Array:
+	case ^runtime.Type_Info_Dynamic_Array:
 		if info.elem.id == u8 {
 			blen := expect_bin(r)
 			if r.error != .ok do return r.error
@@ -334,7 +335,7 @@ unmarshal :: proc(
 			}
 		}
 
-	case runtime.Type_Info_Fixed_Capacity_Dynamic_Array:
+	case ^runtime.Type_Info_Fixed_Capacity_Dynamic_Array:
 		if info.elem.id == u8 {
 			blen := expect_bin(r)
 			if r.error != .ok do return r.error
@@ -363,7 +364,7 @@ unmarshal :: proc(
 			(^int)(uintptr(target.data) + info.len_offset)^ = int(alen)
 		}
 
-	case runtime.Type_Info_Map:
+	case ^runtime.Type_Info_Map:
 		mlen := expect_map(r)
 		if r.error != .ok do return r.error
 		raw := (^runtime.Raw_Map)(target.data)
@@ -407,7 +408,7 @@ unmarshal :: proc(
 			}
 		}
 
-	case runtime.Type_Info_Struct:
+	case ^runtime.Type_Info_Struct:
 		cached := get_cached_struct(target.id)
 		if as_array {
 			alen := expect_array(r)
@@ -495,7 +496,7 @@ unmarshal :: proc(
 			}
 		}
 
-	case runtime.Type_Info_Union:
+	case ^runtime.Type_Info_Union:
 		wire_type := peek_tag(r).type
 		if wire_type == .nil {
 			expect_nil(r)
@@ -506,24 +507,24 @@ unmarshal :: proc(
 		for variant_ti in info.variants {
 			v_base := runtime.type_info_base(variant_ti)
 			#partial switch v_info in v_base.variant {
-			case runtime.Type_Info_Boolean:
+			case ^runtime.Type_Info_Boolean:
 				if wire_type == ._bool do matched_variant = variant_ti
-			case runtime.Type_Info_Integer, runtime.Type_Info_Enum:
+			case ^runtime.Type_Info_Integer, ^runtime.Type_Info_Enum:
 				if wire_type == ._int || wire_type == ._uint do matched_variant = variant_ti
-			case runtime.Type_Info_Float:
+			case ^runtime.Type_Info_Float:
 				if wire_type == .float ||
 				   wire_type == .double ||
 				   wire_type == ._int ||
 				   wire_type == ._uint {
 					matched_variant = variant_ti
 				}
-			case runtime.Type_Info_String:
+			case ^runtime.Type_Info_String:
 				if wire_type == .str do matched_variant = variant_ti
-			case runtime.Type_Info_Slice, runtime.Type_Info_Dynamic_Array:
+			case ^runtime.Type_Info_Slice, ^runtime.Type_Info_Dynamic_Array:
 				if wire_type == .bin || wire_type == .array do matched_variant = variant_ti
-			case runtime.Type_Info_Array, runtime.Type_Info_Enumerated_Array:
+			case ^runtime.Type_Info_Array, ^runtime.Type_Info_Enumerated_Array:
 				if wire_type == .array do matched_variant = variant_ti
-			case runtime.Type_Info_Struct, runtime.Type_Info_Map:
+			case ^runtime.Type_Info_Struct, ^runtime.Type_Info_Map:
 				if wire_type == ._map || wire_type == .array do matched_variant = variant_ti
 			}
 			if matched_variant != nil do break
@@ -540,7 +541,7 @@ unmarshal :: proc(
 		) or_return
 		reflect.set_union_variant_typeid(target, matched_variant.id)
 
-	case runtime.Type_Info_Pointer:
+	case ^runtime.Type_Info_Pointer:
 		if peek_tag(r).type == .nil {
 			expect_nil(r)
 			(^rawptr)(target.data)^ = nil
@@ -565,7 +566,7 @@ unmarshal :: proc(
 			) or_return
 		}
 
-	case runtime.Type_Info_Multi_Pointer:
+	case ^runtime.Type_Info_Multi_Pointer:
 		if peek_tag(r).type == .nil {
 			expect_nil(r)
 			(^rawptr)(target.data)^ = nil
@@ -590,12 +591,12 @@ unmarshal :: proc(
 			) or_return
 		}
 
-	case runtime.Type_Info_Rune:
+	case ^runtime.Type_Info_Rune:
 		val := expect_i32(r)
 		if r.error != .ok do return r.error
 		(^rune)(target.data)^ = rune(val)
 
-	case runtime.Type_Info_Complex:
+	case ^runtime.Type_Info_Complex:
 		alen := expect_array(r)
 		if r.error != .ok do return r.error
 		if alen != 2 do return .error_type
@@ -614,7 +615,7 @@ unmarshal :: proc(
 			) or_return
 		}
 
-	case runtime.Type_Info_Quaternion:
+	case ^runtime.Type_Info_Quaternion:
 		alen := expect_array(r)
 		if r.error != .ok do return r.error
 		if alen != 4 do return .error_type
@@ -633,7 +634,7 @@ unmarshal :: proc(
 			) or_return
 		}
 
-	case runtime.Type_Info_Matrix:
+	case ^runtime.Type_Info_Matrix:
 		alen := expect_array(r)
 		if r.error != .ok do return r.error
 		if int(alen) != info.row_count * info.column_count do return .error_type
@@ -653,7 +654,7 @@ unmarshal :: proc(
 			}
 		}
 
-	case runtime.Type_Info_Simd_Vector:
+	case ^runtime.Type_Info_Simd_Vector:
 		alen := expect_array(r)
 		if r.error != .ok do return r.error
 		if int(alen) != info.count do return .error_type
@@ -670,7 +671,7 @@ unmarshal :: proc(
 			) or_return
 		}
 
-	case runtime.Type_Info_Bit_Field:
+	case ^runtime.Type_Info_Bit_Field:
 		unmarshal(
 			nil,
 			any{target.data, info.backing_type.id},
@@ -681,17 +682,17 @@ unmarshal :: proc(
 			r,
 		) or_return
 
-	case runtime.Type_Info_Any, runtime.Type_Info_Type_Id:
+	case ^runtime.Type_Info_Any, ^runtime.Type_Info_Type_Id:
 		if peek_tag(r).type == .nil {
 			expect_nil(r)
 		} else {
 			discard(r)
 		}
 
-	case runtime.Type_Info_Named,
-	     runtime.Type_Info_Procedure,
-	     runtime.Type_Info_Parameters,
-	     runtime.Type_Info_Soa_Pointer:
+	case ^runtime.Type_Info_Named,
+	     ^runtime.Type_Info_Procedure,
+	     ^runtime.Type_Info_Parameters,
+	     ^runtime.Type_Info_Soa_Pointer:
 		return .error_unsupported
 	}
 
