@@ -1,10 +1,11 @@
 {
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs?ref=nixos-unstable";
+    tyr.url = "github:iogamaster/tyr";
   };
 
   outputs =
-    { nixpkgs, ... }:
+    { nixpkgs, tyr, ... }:
     let
       forAllSystems =
         function:
@@ -30,6 +31,11 @@
 
           NIX_CFLAGS_COMPILE = "-isystem ${pkgs.glibc.dev}/include";
           CPATH = "${pkgs.glibc.dev}/include";
+          ODIN_ROOT = tyr.lib.mkOdinRoot pkgs;
+
+          shellHook = ''
+            odin build build.odin -file
+          '';
         };
       });
     };

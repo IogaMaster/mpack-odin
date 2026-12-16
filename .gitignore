@@ -1,4 +1,12 @@
 .direnv/*
-bindgen*
+
+bindgen
+!bindgen/
+
+build
+build.old
+
 .zig-*
 zig-*
+
+.tyr

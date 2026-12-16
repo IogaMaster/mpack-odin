@@ -1,19 +1,23 @@
 inputs = [
-    "./mpack_src/src/mpack/mpack-common.h"
-    "./mpack_src/src/mpack/mpack-expect.h"
-    "./mpack_src/src/mpack/mpack-node.h"
-    "./mpack_src/src/mpack/mpack-platform.h"
-    "./mpack_src/src/mpack/mpack-reader.h"
-    "./mpack_src/src/mpack/mpack-writer.h"
+    "../.tyr/deps/mpack_src/src/mpack/mpack-common.h"
+    "../.tyr/deps/mpack_src/src/mpack/mpack-expect.h"
+    "../.tyr/deps/mpack_src/src/mpack/mpack-node.h"
+    "../.tyr/deps/mpack_src/src/mpack/mpack-platform.h"
+    "../.tyr/deps/mpack_src/src/mpack/mpack-reader.h"
+    "../.tyr/deps/mpack_src/src/mpack/mpack-writer.h"
 ]
+
 imports_file = "imports.inc"
-output_folder = "mpack"
+
+output_folder = "../mpack"
 package_name = "mpack"
+
 remove_macro_prefix = "MPACK_"
 remove_type_prefix = "mpack_"
 remove_function_prefix = "mpack_"
 remove_type_suffix = "_t"
 force_ada_case_types = true
+
 remove = [
     "MPACK_H"
     "MPACK_COMMON_H"

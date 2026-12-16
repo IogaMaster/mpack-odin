@@ -1,6 +1,6 @@
 package main
 
-import "../mpack"
+import "../../mpack"
 import "core:c"
 import "core:fmt"
 import vmem "core:mem/virtual"
