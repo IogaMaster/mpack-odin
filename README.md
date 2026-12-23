@@ -6,6 +6,7 @@ Includes prebuilt static and shared libraries for:
 - `x86_64-linux-gnu` / `aarch64-linux-gnu`
 - `x86_64-macos` / `aarch64-macos`
 - `x86_64-windows-gnu` / `aarch64-windows-gnu`
+- `x86_64-windows-msvc` / `aarch64-windows-msvc`
 
 ## Usage
 
@@ -20,6 +21,7 @@ DEPS := []tyr.Dependency{
 ```
 
 Static libraries (`libmpack.a` / `mpack.lib`) are linked by default. If you prefer dynamic linking, compile with `-define:MPACK_SHARED=true` and place the matching shared library from `mpack/lib/<target>/` alongside your executable (or on your library search path).
+Windows defaults to the `msvc` build, if you want the `GNU` build, compile with `-define:MPACK_WINDOWS_GNU=true`.
 
 See [`examples/basic/main.odin`](examples/basic/main.odin) for a complete encoding and decoding example using `mpack.Writer` and `mpack.Tree`.
 
@@ -29,7 +31,7 @@ See [`examples/basic/main.odin`](examples/basic/main.odin) for a complete encodi
 
 `tyr` and `zig` are **only** required if you want to rebuild the C libraries or regenerate the Odin bindings yourself.
 
-Bindings are generated with [odin-c-bindgen](https://github.com/karl-zylinski/odin-c-bindgen) using `bindgen/bindgen.sjson`. Dependencies (`mpack` and `odin-c-bindgen`) are fetched automatically by [tyr](https://github.com).
+Bindings are generated with [odin-c-bindgen](https://github.com/karl-zylinski/odin-c-bindgen) using `bindgen/bindgen.sjson`. Dependencies (`mpack` and `odin-c-bindgen`) are fetched automatically by [tyr](https://github.com/IogaMaster/tyr).
 
 Requirements:
 - `odin` and `tyr`

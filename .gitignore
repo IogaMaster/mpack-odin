@@ -10,3 +10,5 @@ build.old
 zig-*
 
 .tyr
+
+.xwin-cache
